@@ -1,0 +1,641 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Light Switch Simulator</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Sans+Condensed:wght@500;600&family=IBM+Plex+Sans:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE work tool, calm and exact, like an electrician's markup on a plan
+   IDEA a cyanotype blueprint you sketch on, with live wires lighting up red as you flip switches
+   PICTURE the blueprint canvas itself: walls, boxes with modules, lamps that glow when on
+   COLOUR blueprint blue ground, white linework, phase red #ff5b45 for live, lamp yellow #ffcf3f, DC cyan #4fd3ff
+   TYPE IBM Plex Sans Condensed for labels and titles + IBM Plex Sans for text
+   LAYOUT laptop: toolbar on top, canvas left, inspector right; phone: toolbar, canvas, inspector stacked */
+:root{color-scheme:light dark;--bg:light-dark(#f4f6f9,#08111d);--panel:light-dark(#ffffff,#0e1a2b);--ink:light-dark(#0b1d33,#e3ecf7);--mute:light-dark(#53657c,#93a6bd);--line:light-dark(#d5dde7,#22344c);--bp:#0f3b6b;--red:#ff5b45;--yel:#ffcf3f;--cyan:#4fd3ff;--btn:light-dark(#eef2f7,#16263b)}
+:root[data-theme=light]{color-scheme:light}
+:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%;margin:0}
+body{background:var(--bg);color:var(--ink);font:15px/1.45 "IBM Plex Sans",system-ui,sans-serif;display:grid;grid-template-rows:auto auto minmax(0,1fr);overflow:hidden}
+header{display:flex;flex-wrap:wrap;gap:8px 12px;align-items:center;padding:10px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+h1{font:600 22px/1.05 "IBM Plex Sans Condensed",sans-serif;letter-spacing:-.01em;margin:0 8px 0 0}
+.grp{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
+button,select,input{font:inherit;font-size:14px;color:var(--ink)}
+button{background:var(--btn);border:1px solid var(--line);border-radius:6px;padding:6px 10px;min-height:36px;cursor:pointer}
+button:hover{border-color:var(--mute)}
+button:focus-visible,select:focus-visible,input:focus-visible{outline:2px solid var(--cyan);outline-offset:1px}
+button[aria-pressed=true]{background:var(--bp);color:#fff;border-color:var(--bp)}
+button.danger{color:#d63a26}
+select,input[type=text],input[type=number]{background:var(--panel);border:1px solid var(--line);border-radius:6px;padding:6px 8px;min-height:36px;font-size:16px}
+kbd{font:12px "IBM Plex Sans";opacity:.6;margin-left:4px}
+#tools{display:flex;flex-wrap:wrap;gap:6px;padding:8px 16px;background:var(--panel);border-bottom:1px solid var(--line)}
+#tools .sep{width:1px;background:var(--line);margin:0 4px}
+main{display:grid;grid-template-columns:minmax(0,1fr) 320px;min-height:0}
+#stage{position:relative;background:var(--bp);overflow:hidden;touch-action:none}
+#cv{position:absolute;inset:0;width:100%;height:100%;display:block;user-select:none;font-family:"IBM Plex Sans Condensed",sans-serif}
+#hint{position:absolute;left:12px;bottom:12px;right:12px;pointer-events:none;color:#fff;font-size:14px}
+#hint span{background:rgba(5,20,40,.78);padding:6px 10px;border-radius:6px;display:inline-block}
+#zoom{position:absolute;right:12px;top:12px;display:flex;gap:4px}
+#zoom button{background:rgba(5,20,40,.7);color:#fff;border-color:rgba(255,255,255,.25);min-width:36px}
+aside{background:var(--panel);border-left:1px solid var(--line);overflow:auto;padding:14px 16px 24px}
+aside h2{font:600 20px/1.1 "IBM Plex Sans Condensed",sans-serif;margin:0 0 10px}
+aside h3{font:600 15px/1.2 "IBM Plex Sans Condensed",sans-serif;margin:18px 0 6px;color:var(--mute)}
+aside label{display:grid;gap:3px;margin:0 0 10px;font-size:13px;color:var(--mute)}
+aside p{margin:0 0 8px;font-size:14px}
+.row{display:flex;gap:6px;flex-wrap:wrap;align-items:center}
+.slot{border:1px solid var(--line);border-radius:8px;padding:8px;margin:0 0 8px;display:grid;gap:6px}
+.slot b{font-size:13px}
+.chip{min-height:30px;padding:3px 8px;font-size:13px}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red)}
+ul.lst{list-style:none;margin:0;padding:0}
+ul.lst li{display:flex;align-items:center;gap:8px;padding:5px 0;border-bottom:1px solid var(--line);font-size:14px}
+ul.lst li span.n{flex:1}
+.dot{width:12px;height:12px;border-radius:50%;flex:none;border:1px solid var(--mute)}
+.dot.on{background:var(--yel);border-color:#b88a00}
+.dot.led{background:var(--cyan);border-color:#1a8db3}
+.warn{color:#d63a26;font-size:14px;margin:0 0 6px}
+.stat{font:600 30px/1 "IBM Plex Sans Condensed",sans-serif;margin:0 0 4px}
+.small{font-size:13px;color:var(--mute)}
+.lg{display:grid;grid-template-columns:auto 1fr;gap:4px 8px;align-items:center;font-size:13px}
+.lg i{display:block;width:26px;height:4px;border-radius:2px}
+#modal{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:5;padding:16px}
+#modal.open{display:grid}
+#modal .box{background:var(--panel);border-radius:10px;padding:16px;width:min(640px,100%);display:grid;gap:10px}
+#modal textarea{width:100%;height:280px;font:12px/1.4 ui-monospace,monospace;background:var(--bg);color:var(--ink);border:1px solid var(--line);border-radius:6px;padding:8px}
+svg text{pointer-events:none}
+.mod2{position:fixed;inset:0;background:rgba(0,0,0,.5);display:none;place-items:center;z-index:5;padding:16px}
+.mod2.open{display:grid}
+.mod2 .box{background:var(--panel);border-radius:10px;padding:16px;width:min(1000px,100%);max-height:90vh;display:grid;grid-template-rows:auto minmax(0,1fr);gap:10px}
+#ttB{overflow:auto}
+#ttB table{border-collapse:collapse;font-size:13px}
+#ttB th,#ttB td{border:1px solid var(--line);padding:4px 6px;text-align:center;white-space:nowrap}
+#ttB th{font-weight:600;position:sticky;top:0;background:var(--panel);vertical-align:bottom;white-space:normal;min-width:64px}
+#ttB td.on{background:color-mix(in srgb,var(--yel) 55%,transparent)}
+#ttB td.dc{background:color-mix(in srgb,var(--cyan) 45%,transparent)}
+#ttB td.sw{color:var(--mute)}
+#ttB td.sw.y{color:var(--ink);font-weight:600}
+#ttB tr.cur td{outline:2px solid var(--bp);outline-offset:-2px}
+#ttB th.lt{background:color-mix(in srgb,var(--yel) 18%,var(--panel))}
+@media(max-width:760px){
+ html,body{height:auto}
+ body{overflow:auto;display:block}
+ main{display:block}
+ #stage{height:62svh}
+ aside{border-left:0;border-top:1px solid var(--line)}
+ kbd{display:none}
+}
+@media(prefers-reduced-motion:reduce){.glow{transition:none!important}}
+</style>
+</head>
+<body>
+<header>
+ <h1>Light switch simulator</h1>
+ <div class="grp">
+  <select id="scn" aria-label="Scenario"></select>
+  <input id="scnName" type="text" aria-label="Scenario name" size="14">
+  <button id="bDup" title="Copy this scenario to try a different layout">Duplicate</button>
+  <button id="bNew">New blank</button>
+  <button id="bDel" class="danger">Delete</button>
+ </div>
+ <div class="grp">
+  <button id="bUndo" title="Ctrl+Z">Undo</button>
+  <button id="bRedo" title="Ctrl+Shift+Z">Redo</button>
+  <button id="bExp">Export</button>
+  <button id="bImp">Import</button>
+ </div>
+</header>
+<nav id="tools" aria-label="Tools"></nav>
+<main>
+ <div id="stage">
+  <svg id="cv" aria-label="Blueprint">
+   <defs>
+    <pattern id="gmin" width="20" height="20" patternUnits="userSpaceOnUse"><path d="M20 0H0V20" fill="none" stroke="rgba(255,255,255,.07)" stroke-width="1"/></pattern>
+    <pattern id="gmaj" width="100" height="100" patternUnits="userSpaceOnUse"><path d="M100 0H0V100" fill="none" stroke="rgba(255,255,255,.16)" stroke-width="1.2"/></pattern>
+    <radialGradient id="glow"><stop offset="0" stop-color="#ffcf3f" stop-opacity=".55"/><stop offset="1" stop-color="#ffcf3f" stop-opacity="0"/></radialGradient>
+    <radialGradient id="glowc"><stop offset="0" stop-color="#bdf0ff" stop-opacity=".55"/><stop offset="1" stop-color="#4fd3ff" stop-opacity="0"/></radialGradient>
+   </defs>
+   <g id="vp"><g id="world"></g><g id="over"><line id="prev" pointer-events="none" stroke="#fff" stroke-width="2.5" stroke-dasharray="6 5" visibility="hidden"/></g></g>
+  </svg>
+  <div id="zoom"><button id="zIn" aria-label="Zoom in">+</button><button id="zOut" aria-label="Zoom out">−</button><button id="zFit">Fit</button></div>
+  <div id="hint"><span></span></div>
+ </div>
+ <aside id="insp"></aside>
+</main>
+<div id="modal"><div class="box"><h2 id="mT" style="margin:0;font:600 20px 'IBM Plex Sans Condensed'"></h2><p id="mP" class="small" style="margin:0"></p><textarea id="mTx" spellcheck="false"></textarea><div class="row"><button id="mGo"></button><input type="file" id="mFile" accept=".json,application/json" hidden><button id="mPick">Open .json file</button><button id="mX">Close</button><span id="mMsg" class="small"></span></div></div></div>
+<div id="tt" class="mod2"><div class="box"><div class="row" style="justify-content:space-between"><h2 style="margin:0;font:600 20px 'IBM Plex Sans Condensed'">All switch combinations</h2><button id="ttX">Close</button></div><div id="ttB"></div></div></div>
+<input type="file" id="bgFile" accept="image/*" hidden>
+<script>
+{
+const $=s=>document.querySelector(s);
+const svg=$('#cv'),world=$('#world'),vp=$('#vp'),prev=$('#prev'),insp=$('#insp');
+const G=20,RG=10,MW=64,MH=40,PAD=6;
+const MODS={
+ simple:{name:'1-way (simples)',short:'1-WAY',terms:['C','L1']},
+ parallel:{name:'3-way (paralelo)',short:'3-WAY',terms:['A','C','B']},
+ inter:{name:'4-way (intermediário)',short:'4-WAY',terms:['A1','A2','B1','B2']}
+};
+const contacts=(m)=>m.type==='simple'?(m.on?[['C','L1']]:[]):m.type==='parallel'?[['C',m.on?'B':'A']]:(m.on?[['A1','B2'],['B1','A2']]:[['A1','A2'],['B1','B2']]);
+const TYPES={lamp:'Lamp',led:'LED light',driver:'LED driver',live:'Live feed',junction:'Junction',box:'Wall box',text:'Label'};
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const uid=()=>Math.random().toString(36).slice(2,9);
+const snap=v=>Math.round(v/G)*G;
+
+/* ---------- sample scenario (example data, marked in the UI) ---------- */
+function sample(){
+ const W=(x1,y1,x2,y2)=>({id:uid(),x1,y1,x2,y2});
+ const walls=[W(0,0,1600,0),W(1600,0,1600,1080),W(1600,1080,0,1080),W(0,1080,0,0),W(860,0,860,560),
+  W(0,560,380,560),W(480,560,1200,560),W(1300,560,1600,560),W(0,720,300,720),W(400,720,1100,720),W(1200,720,1600,720),W(800,720,800,1080)];
+ const els=[
+  {id:'P1',type:'live',x:-200,y:640,label:'Breaker 3 · lighting'},
+  {id:'J1',type:'junction',x:-40,y:580,label:'Ceiling junction'},
+  {id:'BA',type:'box',size:'4x2',x:80,y:640,label:'Hall, entry end',slots:[{type:'parallel',on:false},null,null]},
+  {id:'BM',type:'box',size:'4x2',x:780,y:640,label:'Hall, middle',slots:[{type:'inter',on:false},null,null]},
+  {id:'BB',type:'box',size:'4x2',x:1520,y:640,label:'Hall, far end',slots:[{type:'parallel',on:true},null,null]},
+  {id:'H1',type:'lamp',x:440,y:640,label:'Hall lamp 1'},
+  {id:'H2',type:'lamp',x:1140,y:640,label:'Hall lamp 2'},
+  {id:'BL',type:'box',size:'4x4',x:540,y:480,label:'Living room door',slots:[{type:'simple',on:true},{type:'simple',on:false},{type:'simple',on:false},null,null,null]},
+  {id:'LV',type:'lamp',x:300,y:260,label:'Living ceiling'},
+  {id:'DR',type:'driver',x:640,y:260,label:'Driver 24 V'},
+  {id:'E1',type:'led',x:520,y:110,label:'LED spot 1'},
+  {id:'E2',type:'led',x:760,y:110,label:'LED spot 2'},
+  {id:'BK',type:'box',size:'4x2',x:1000,y:480,label:'Kitchen door',slots:[{type:'simple',on:false},null,null]},
+  {id:'KL',type:'lamp',x:1230,y:280,label:'Kitchen ceiling'},
+  {id:'T1',type:'text',x:120,y:60,label:'Living room'},{id:'T2',type:'text',x:1300,y:60,label:'Kitchen'},
+  {id:'T3',type:'text',x:200,y:700,label:'Hallway'},{id:'T4',type:'text',x:320,y:900,label:'Bedroom 1'},{id:'T5',type:'text',x:1120,y:900,label:'Bedroom 2'}];
+ const w=(a,b)=>({id:uid(),a,b});
+ const wires=[w('P1.L','J1.J'),w('J1.J','BA.0.C'),w('BA.0.A','BM.0.A1'),w('BA.0.B','BM.0.B1'),w('BM.0.A2','BB.0.A'),w('BM.0.B2','BB.0.B'),
+  w('BB.0.C','H2.L'),w('H2.L','H1.L'),w('J1.J','BL.0.C'),w('BL.0.C','BL.1.C'),w('BL.0.L1','LV.L'),w('BL.1.L1','DR.IN'),w('DR.OUT','E1.L'),w('DR.OUT','E2.L'),w('BK.0.L1','KL.L')];
+ return {els,wires,walls,feeds:['BK.0.C'],bg:null};
+}
+const blank=()=>({els:[],wires:[],walls:[],feeds:[],bg:null});
+
+/* ---------- storage ---------- */
+const KEY='lightsim.v1';
+let store;
+try{store=JSON.parse(localStorage.getItem(KEY))}catch(e){}
+if(!store||!Array.isArray(store.list)||!store.list.length)store={cur:0,list:[{name:'Existing wiring (example)',doc:sample()}]};
+let doc=store.list[store.cur].doc;
+let saveT;
+const save=()=>{clearTimeout(saveT);saveT=setTimeout(()=>{try{localStorage.setItem(KEY,JSON.stringify(store))}catch(e){hintMsg='Could not save in this browser. Use Export to keep a copy.'}},250)};
+let undo=[],redo=[];
+const commit=()=>{undo.push(JSON.stringify(doc));if(undo.length>80)undo.shift();redo=[]};
+const setDoc=d=>{doc=d;store.list[store.cur].doc=d;save()};
+
+/* ---------- geometry ---------- */
+const get=id=>doc.els.find(e=>e.id===id);
+function boxDim(el){const c=el.size==='4x4'?2:1;return{c,w:c*MW+(c+1)*PAD,h:150,cy:-5}}
+function modSide(el,i){if(boxDim(el).c===2)return i>=3?1:-1;if(el.face==='L')return -1;if(el.face==='R')return 1;
+ let sx=0;const p=el.id+'.';for(const w of doc.wires){const o=w.a.startsWith(p)?w.b:w.b.startsWith(p)?w.a:null;if(!o||o.startsWith(p))continue;const e=get(o.split('.')[0]);if(e)sx+=e.x-el.x}return sx>0?1:-1}
+function modPins(el,i,m){const o=slotO(el,i),s=modSide(el,i),L=MODS[m.type].terms,n=L.length,x=s<0?o.x+7:o.x+MW-7,Y={2:[15,25],3:[5,15,25],4:[5,15,25,35]}[n];return L.map((nm,k)=>[nm,x,o.y+Y[k]])}
+function slotO(el,i){const d=boxDim(el),col=Math.floor(i/3),row=i%3;return{x:el.x-d.w/2+PAD+col*(MW+PAD),y:el.y-75+row*50}}
+const SIDE={R:[1,0],L:[-1,0],T:[0,-1],B:[0,1]};
+function terms(el){
+ const t=(n,dx,dy,name)=>({id:el.id+'.'+n,x:el.x+dx,y:el.y+dy,name:name||n,el});
+ switch(el.type){
+  case 'lamp':case 'led':{const[dx,dy]=SIDE[el.side||'R'];return[t('L',dx*30,dy*30,el.type==='led'?'DC+':'L')]}
+  case 'driver':{const f=el.side==='L'?-1:1;return[t('IN',-50*f,0,'AC in'),t('OUT',50*f,0,'DC out')]}
+  case 'live':return[t('L',el.side==='L'?-60:60,0,'Live')];
+  case 'junction':return[t('J',0,0,'Junction')];
+  case 'box':{const r=[],d=boxDim(el);el.slots.forEach((m,i)=>{if(!m)return;const s=modSide(el,i);for(const[n,x,y]of modPins(el,i,m))r.push({id:`${el.id}.${i}.${n}`,x,y,ex:el.x+s*Math.ceil((d.w/2+12)/RG)*RG,name:n,el,slot:i,m});});return r}
+ }
+ return[];
+}
+function allTerms(){const M=new Map();for(const el of doc.els)for(const t of terms(el))M.set(t.id,t);return M}
+function tName(t){if(!t)return'(missing)';const n=t.el.label||TYPES[t.el.type];return t.slot!=null?`${n} · slot ${t.slot+1} ${MODS[t.m.type].short.toLowerCase()} · ${t.name}`:`${n} · ${t.name}`}
+
+/* ---------- simulation ---------- */
+function sim(){
+ const T=allTerms(),P=new Map();
+ for(const k of T.keys())P.set(k,k);
+ const f=x=>{if(!P.has(x))return null;while(P.get(x)!==x){P.set(x,P.get(P.get(x)));x=P.get(x)}return x};
+ const u=(a,b)=>{a=f(a);b=f(b);if(a&&b&&a!==b)P.set(a,b)};
+ for(const w of doc.wires)u(w.a,w.b);
+ for(const el of doc.els)if(el.type==='box')el.slots.forEach((m,i)=>{if(m)for(const[a,b]of contacts(m))u(`${el.id}.${i}.${a}`,`${el.id}.${i}.${b}`)});
+ const ac=new Set(),dc=new Set(),warn=[];
+ for(const el of doc.els)if(el.type==='live')ac.add(f(el.id+'.L'));
+ for(const id of doc.feeds)if(T.has(id))ac.add(f(id));
+ const drivers=doc.els.filter(e=>e.type==='driver');
+ for(const d of drivers)if(ac.has(f(d.id+'.IN')))dc.add(f(d.id+'.OUT'));
+ const on=new Set();
+ for(const el of doc.els){
+  const r=el.type==='lamp'||el.type==='led'?f(el.id+'.L'):null;
+  if(el.type==='lamp'){if(ac.has(r))on.add(el.id);else if(dc.has(r))warn.push({id:el.id,msg:`${el.label}: mains lamp is on the DC side of a driver.`})}
+  if(el.type==='led'){if(ac.has(r))warn.push({id:el.id,msg:`${el.label}: LED gets mains live directly, it needs a driver.`});else if(dc.has(r))on.add(el.id)}
+  if(el.type==='driver'){const o=f(el.id+'.OUT');if(ac.has(o))warn.push({id:el.id,msg:`${el.label}: mains live reaches the driver output.`})}
+ }
+ return{f,ac,dc,on,warn,T};
+}
+
+/* ---------- circuits (wire groups, by wiring only, ignoring switch positions) ---------- */
+const NETC=['#ffd84a','#7ee07a','#ff9f43','#e57bff','#ffffff','#b9a3ff','#ff7eb6','#9be8d8','#d9b26f','#c4f05a','#f6a5a5','#a3c8ff'];
+function nets(){
+ const P=new Map(),f=x=>{while(P.has(x)&&P.get(x)!==x)x=P.get(x);return x};
+ for(const w of doc.wires){for(const t of[w.a,w.b])if(!P.has(t))P.set(t,t);const a=f(w.a),b=f(w.b);if(a!==b)P.set(a,b)}
+ const T=allTerms(),feeds=new Set(doc.feeds),N=new Map();
+ for(const t of P.keys()){const r=f(t);if(!N.has(r))N.set(r,{id:r,terms:[],wires:0});N.get(r).terms.push(t)}
+ for(const w of doc.wires){const n=N.get(f(w.a));if(n)n.wires++}
+ let ci=0;const pairC=new Map();
+ for(const n of N.values()){
+  const ts=n.terms.map(id=>T.get(id)).filter(Boolean),names=k=>[...new Set(ts.filter(k).map(t=>t.el.label))].join(', ');
+  const live=ts.some(t=>t.el.type==='live'||feeds.has(t.id));
+  if(live){n.kind='fase';n.name='Fase (live)';n.who=names(t=>t.el.type==='live')||'fed terminal';n.color='#ff5b45'}
+  else if(ts.some(t=>t.el.type==='driver'&&t.name==='DC out')){n.kind='dc';n.name='DC';n.who=names(t=>t.el.type!=='box');n.color='#4fd3ff'}
+  else if(ts.some(t=>t.el.type==='lamp'||t.el.type==='led'||(t.el.type==='driver'&&t.name==='AC in'))){n.kind='ret';n.name='Retorno';n.who=names(t=>t.el.type!=='box'&&t.el.type!=='junction');n.color=NETC[ci++%NETC.length]}
+  else if(ts.filter(t=>t.el.type==='box').length>=2){n.kind='trav';n.name='Retorno between switches';n.who=ts.filter(t=>t.el.type==='box').map(t=>`${t.el.label} ${t.name}`).join(' ↔ ');
+   const gk=[...new Set(ts.filter(t=>t.el.type==='box').map(t=>t.el.id+'.'+t.slot))].sort().join('|');
+   if(pairC.has(gk)){const p=pairC.get(gk);n.color=p.color;n.dash=++p.n>0;n.name+=" (dashed)"}else{n.color=NETC[ci++%NETC.length];pairC.set(gk,{color:n.color,n:0})}}
+  else{n.kind='other';n.name='Loose wire';n.who=names(()=>true);n.color='#c8d4e3'}
+ }
+ return{f,N};
+}
+
+/* ---------- wire router: orthogonal paths on the grid, around objects, spreading parallel runs ---------- */
+let rCache={key:'',paths:new Map()};
+function bbox(el){
+ switch(el.type){case 'lamp':return[22,22];case 'led':return[22,22];case 'driver':return[40,20];case 'live':return[54,20];
+  case 'box':{const d=boxDim(el);return[d.w/2+2,d.h/2+7]}}
+ return null;
+}
+function route(NT){
+ const key=JSON.stringify([doc.els.map(e=>[e.id,e.label,e.x,e.y,e.type,e.size,e.slots&&e.slots.map(m=>m&&m.type),e.face,e.side]),doc.wires.map(w=>[w.id,w.a,w.b]),doc.walls.map(w=>[w.x1,w.y1,w.x2,w.y2])]);
+ if(key===rCache.key)return rCache.paths;
+ const t0=performance.now(),T=allTerms(),paths=new Map();
+ let X0=1e9,Y0=1e9,X1=-1e9,Y1=-1e9;const ext=(x,y)=>{X0=Math.min(X0,x);Y0=Math.min(Y0,y);X1=Math.max(X1,x);Y1=Math.max(Y1,y)};
+ for(const e of doc.els)ext(e.x,e.y);for(const w of doc.walls){ext(w.x1,w.y1);ext(w.x2,w.y2)}
+ if(!doc.wires.length||X0>X1){rCache={key,paths};return paths}
+ const gx0=Math.floor(X0/RG)-16,gy0=Math.floor(Y0/RG)-16,C=Math.ceil(X1/RG)+16-gx0+1,R=Math.ceil(Y1/RG)+16-gy0+1,N=C*R;
+ const cell=(x,y)=>{const cx=Math.round(x/RG)-gx0,cy=Math.round(y/RG)-gy0;return cx<0||cy<0||cx>=C||cy>=R?-1:cy*C+cx};
+ const owner=new Int32Array(N).fill(-1),wallH=new Uint8Array(N),wallV=new Uint8Array(N);
+ const mark=(i,x0,y0,x1,y1)=>{for(let y=Math.ceil(y0/RG);y<=Math.floor(y1/RG);y++)for(let x=Math.ceil(x0/RG);x<=Math.floor(x1/RG);x++){const c=cell(x*RG,y*RG);if(c>=0)owner[c]=i}};
+ doc.els.forEach((e,i)=>{const b=bbox(e);if(!b)return;mark(i,e.x-b[0],e.y-b[1],e.x+b[0],e.y+b[1]);
+  const lw=Math.max(40,(e.label||'').length*4.2);
+  if(e.type==='box'){const d=boxDim(e),t=e.y+d.cy-d.h/2;mark(i,e.x-Math.max(lw+30,d.w/2),t-26,e.x+Math.max(lw+30,d.w/2),t-2)}
+  else if(e.type==='lamp'||e.type==='led'){if(e.side==='B')mark(i,e.x-lw,e.y-48,e.x+lw,e.y-34);else mark(i,e.x-lw,e.y+34,e.x+lw,e.y+48)}
+  else if(e.type==='driver'||e.type==='live')mark(i,e.x-lw,e.y+24,e.x+lw,e.y+46)});
+ for(const w of doc.walls){const n=Math.max(Math.abs(w.x2-w.x1),Math.abs(w.y2-w.y1))/RG,hz=w.y1===w.y2;for(let k=0;k<=n;k++){const c=cell(w.x1+(w.x2-w.x1)*k/(n||1),w.y1+(w.y2-w.y1)*k/(n||1));if(c>=0)(hz?wallH:wallV)[c]=1}}
+ const useH=new Uint8Array(N),useV=new Uint8Array(N),netH=new Int32Array(N).fill(-1),netV=new Int32Array(N).fill(-1);
+ const netIdx=new Map();let ni=0;
+ const DX=[1,-1,0,0],DY=[0,0,1,-1];
+ const g=new Float64Array(N*5),from=new Int32Array(N*5);
+ const ws=doc.wires.map(w=>({w,a:T.get(w.a),b:T.get(w.b)})).filter(o=>o.a&&o.b).sort((p,q)=>(Math.abs(p.a.x-p.b.x)+Math.abs(p.a.y-p.b.y))-(Math.abs(q.a.x-q.b.x)+Math.abs(q.a.y-q.b.y)));
+ for(const{w,a,b}of ws){
+  const net=NT?NT.f(w.a):w.id;if(!netIdx.has(net))netIdx.set(net,ni++);const nid=netIdx.get(net);
+  const ia=a.ex!=null?-2:doc.els.indexOf(a.el),ib=b.ex!=null?-2:doc.els.indexOf(b.el),ax=a.ex??a.x,bx=b.ex??b.x,s0=cell(ax,a.y),s1=cell(bx,b.y);
+  if(s0<0||s1<0||performance.now()-t0>2500){paths.set(w.id,null);continue}
+  g.fill(Infinity);const heap=[];const push=(f,st)=>{heap.push([f,st]);let i=heap.length-1;while(i){const p=(i-1)>>1;if(heap[p][0]<=heap[i][0])break;[heap[p],heap[i]]=[heap[i],heap[p]];i=p}};
+  const pop=()=>{const top=heap[0],l=heap.pop();if(heap.length){heap[0]=l;let i=0;for(;;){let m=i;const L=2*i+1,Rr=L+1;if(L<heap.length&&heap[L][0]<heap[m][0])m=L;if(Rr<heap.length&&heap[Rr][0]<heap[m][0])m=Rr;if(m===i)break;[heap[m],heap[i]]=[heap[i],heap[m]];i=m}}return top};
+  const tx=s1%C,ty=(s1/C)|0,hh=c=>Math.abs(c%C-tx)+Math.abs(((c/C)|0)-ty);
+  g[s0*5+4]=0;from[s0*5+4]=-1;push(hh(s0),s0*5+4);let end=-1,it=0;
+  while(heap.length&&it++<800000){const[f,st]=pop(),c=(st/5)|0,d=st%5;if(f-hh(c)>g[st])continue;if(c===s1){end=st;break}
+   const cx=c%C,cy=(c/C)|0;
+   for(let k=0;k<4;k++){const nx=cx+DX[k],ny=cy+DY[k];if(nx<0||ny<0||nx>=C||ny>=R)continue;const nc=ny*C+nx,o=owner[nc];
+    if(o>=0&&nc!==s1)continue;
+    const hz=k<2;let cost=1+(d!==4&&d!==k?8:0);
+    for(const q of hz?[nc-C,nc+C]:[nc-1,nc+1])if(q>=0&&q<N&&((hz?useH[q]&&netH[q]!==nid:useV[q]&&netV[q]!==nid)))cost+=4;
+    if(hz){cost+=useH[nc]&&netH[nc]!==nid?30*useH[nc]:0;cost+=useV[nc]&&netV[nc]!==nid?2:0;cost+=wallH[nc]*6}
+    else{cost+=useV[nc]&&netV[nc]!==nid?30*useV[nc]:0;cost+=useH[nc]&&netH[nc]!==nid?2:0;cost+=wallV[nc]*6}
+    const ns=nc*5+k,ng=g[st]+cost;if(ng<g[ns]){g[ns]=ng;from[ns]=st;push(ng+hh(nc),ns)}}}
+  if(end<0){paths.set(w.id,null);continue}
+  const cells=[];for(let st=end;st>=0;st=from[st]){cells.push([(st/5)|0,st%5]);if(from[st]<0)break}
+  cells.reverse();
+  const pts=[[a.x,a.y]];if(a.ex!=null){const c0=cells[0][0];pts.push([(c0%C+gx0)*RG,a.y])}let pd=-1;
+  cells.forEach(([c,d],i)=>{const x=(c%C+gx0)*RG,y=(((c/C)|0)+gy0)*RG;
+   if(d<4){if(d<2){useH[c]=Math.min(255,useH[c]+1);netH[c]=nid}else{useV[c]=Math.min(255,useV[c]+1);netV[c]=nid}}
+   const nd=cells[i+1]?.[1];if(i===0||i===cells.length-1||nd!==d)pts.push([x,y]);pd=d});
+  if(b.ex!=null){pts.push([(s1%C+gx0)*RG,b.y])}pts.push([b.x,b.y]);paths.set(w.id,pts);
+ }
+ rCache={key,paths};return paths;
+}
+
+/* ---------- view ---------- */
+let view={tx:0,ty:0,k:.5},moved=false;
+const toW=e=>{const r=svg.getBoundingClientRect();return{x:(e.clientX-r.left-view.tx)/view.k,y:(e.clientY-r.top-view.ty)/view.k}};
+function fit(){
+ const xs=[],ys=[];
+ for(const e of doc.els){xs.push(e.x-80,e.x+80);ys.push(e.y-80,e.y+80)}
+ for(const w of doc.walls){xs.push(w.x1,w.x2);ys.push(w.y1,w.y2)}
+ if(doc.bg){xs.push(0,doc.bg.w*doc.bg.s);ys.push(0,doc.bg.h*doc.bg.s)}
+ if(!xs.length){xs.push(0,1000);ys.push(0,700)}
+ const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys),W=svg.clientWidth||800,H=svg.clientHeight||600;
+ view.k=Math.min(W/(x1-x0+80),H/(y1-y0+80),2);view.tx=W/2-(x0+x1)/2*view.k;view.ty=H/2-(y0+y1)/2*view.k;renderCanvas();
+}
+const zoomAt=(sx,sy,f)=>{moved=true;const k=Math.max(.15,Math.min(4,view.k*f));view.tx=sx-(sx-view.tx)*k/view.k;view.ty=sy-(sy-view.ty)*k/view.k;view.k=k;renderCanvas()};
+
+/* ---------- tools ---------- */
+const TOOLS=[['select','Select & wire','V'],['sim','Flip switches','S'],'|',['wall','Wall','W'],['text','Label','T'],'|',['box42','Box 4×2','2'],['box44','Box 4×4','4'],['lamp','Lamp','L'],['led','LED','E'],['driver','LED driver','D'],['live','Live feed','P'],['junction','Junction','J']];
+let tool='select',sel=null,pend=null,drag=null,hintMsg='',space=false;
+$('#tools').innerHTML=TOOLS.map(t=>t==='|'?'<span class="sep"></span>':`<button data-tool="${t[0]}">${t[1]}<kbd>${t[2]}</kbd></button>`).join('');
+$('#tools').insertAdjacentHTML('beforeend',`<span class="sep"></span><select id="optC" aria-label="Wire colours"><option value="live">Colour: live now</option><option value="circuit">Colour: by circuit</option></select><select id="optW" aria-label="Wire style"><option value="routed">Wires: tidy routes</option><option value="straight">Wires: straight</option></select>`);
+$('#optC').value=store.colors||'live';$('#optW').value=store.wires||'routed';
+$('#optC').onchange=e=>{store.colors=e.target.value;save();renderAll()};
+$('#optW').onchange=e=>{store.wires=e.target.value;save();renderCanvas()};
+$('#tools').addEventListener('click',e=>{const b=e.target.closest('[data-tool]');if(b)setTool(b.dataset.tool)});
+function setTool(t){tool=t;pend=null;prev.setAttribute('visibility','hidden');for(const b of document.querySelectorAll('[data-tool]'))b.setAttribute('aria-pressed',b.dataset.tool===t);renderCanvas()}
+const HINTS={select:'Drag items to move them. Drag from a terminal dot to another dot to run a wire. Drag a switch module to another slot to move it (its wires go with it). Drag a box by its frame or name. Double-click a module to flip it.',sim:'Click any switch module to flip it and watch the lights.',wall:'Drag to draw a wall. Esc when done.',text:'Click to place a room label.'};
+function hint(){const h=pend?'Now click the terminal to connect to. Esc cancels.':hintMsg||HINTS[tool]||`Click on the plan to place a ${TOOLS.find(t=>t[0]===tool)?.[1]}.`;$('#hint span').textContent=h}
+
+function place(kind,p){
+ commit();
+ const id=uid(),x=snap(p.x),y=snap(p.y);let el;
+ const n=t=>doc.els.filter(e=>e.type===t).length+1;
+ if(kind==='box42'||kind==='box44'){const big=kind==='box44';el={id,type:'box',size:big?'4x4':'4x2',x,y,label:`Box ${n('box')}`,slots:big?[{type:'simple',on:false},null,null,null,null,null]:[{type:'simple',on:false},null,null]}}
+ else if(kind==='text')el={id,type:'text',x,y,label:'Room'};
+ else el={id,type:kind,x,y,label:{lamp:`Lamp ${n('lamp')}`,led:`LED ${n('led')}`,driver:`Driver ${n('driver')}`,live:`Breaker ${n('live')}`,junction:`Junction ${n('junction')}`}[kind]};
+ doc.els.push(el);sel={k:'el',id};save();setTool('select');renderInsp();
+}
+function addWire(a,b){if(a===b||doc.wires.some(w=>(w.a===a&&w.b===b)||(w.a===b&&w.b===a)))return;commit();doc.wires.push({id:uid(),a,b});save()}
+function purge(prefix){doc.wires=doc.wires.filter(w=>!w.a.startsWith(prefix)&&!w.b.startsWith(prefix));doc.feeds=doc.feeds.filter(f=>!f.startsWith(prefix))}
+function delSel(){
+ if(!sel)return;commit();
+ if(sel.k==='el'){doc.els=doc.els.filter(e=>e.id!==sel.id);purge(sel.id+'.')}
+ if(sel.k==='wire')doc.wires=doc.wires.filter(w=>w.id!==sel.id);
+ if(sel.k==='wall')doc.walls=doc.walls.filter(w=>w.id!==sel.id);
+ sel=null;save();renderAll();
+}
+function swapSlots(el,i,j,noCommit){if(i===j||j<0||j>=el.slots.length)return;if(!noCommit)commit();
+ const ren=id=>{const q=id.split('.');if(q[0]!==el.id||q.length<3)return id;const s=+q[1];q[1]=s===i?j:s===j?i:s;return q.join('.')};
+ for(const w of doc.wires){w.a=ren(w.a);w.b=ren(w.b)}doc.feeds=doc.feeds.map(ren);if(pend)pend=ren(pend);
+ [el.slots[i],el.slots[j]]=[el.slots[j],el.slots[i]];save();renderAll()}
+function flip(modKey){const[id,i]=modKey.split('.');const el=get(id),m=el?.slots[+i];if(!m)return;m.on=!m.on;save();renderAll()}
+
+/* ---------- canvas rendering ---------- */
+function renderCanvas(){
+ const S=sim(),T=S.T,W=svg.clientWidth,H=svg.clientHeight,k=view.k;
+ vp.setAttribute('transform',`translate(${view.tx},${view.ty}) scale(${k})`);
+ const vx=-view.tx/k,vy=-view.ty/k,vw=W/k,vh=H/k;
+ const hl=new Set();
+ if(sel?.k==='el'){const el=get(sel.id);if(el)for(const t of terms(el))hl.add(S.f(t.id))}
+ if(sel?.k==='wire'){const w=doc.wires.find(w=>w.id===sel.id);if(w)hl.add(S.f(w.a))}
+ const col=r=>S.ac.has(r)?'var(--red)':S.dc.has(r)?'var(--cyan)':'rgba(220,232,248,.55)';
+ const warnIds=new Set(S.warn.map(w=>w.id));
+ let h='';
+ if(doc.bg)h+=`<image href="${esc(doc.bg.src)}" x="0" y="0" width="${doc.bg.w*doc.bg.s}" height="${doc.bg.h*doc.bg.s}" opacity="${doc.bg.o}" preserveAspectRatio="none"/>`;
+ h+=`<rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#gmin)"/><rect x="${vx}" y="${vy}" width="${vw}" height="${vh}" fill="url(#gmaj)"/>`;
+ for(const w of doc.walls){const s=sel?.k==='wall'&&sel.id===w.id;h+=`<g data-wall="${w.id}"><line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="transparent" stroke-width="22"/><line x1="${w.x1}" y1="${w.y1}" x2="${w.x2}" y2="${w.y2}" stroke="${s?'var(--yel)':'#e9f1fb'}" stroke-width="8" stroke-linecap="square"/></g>`}
+ if(drag?.k==='mod'&&drag.over!==drag.from){const o=slotO(drag.el,drag.over);drag.post=`<rect x="${o.x-2}" y="${o.y-2}" width="${MW+4}" height="${MH+4}" rx="4" fill="rgba(255,207,63,.25)" stroke="var(--yel)" stroke-width="3" stroke-dasharray="6 4" pointer-events="none"/>`}else if(drag)drag.post='';
+ if(drag?.k==='wall')h+=`<line x1="${drag.x1}" y1="${drag.y1}" x2="${drag.x2}" y2="${drag.y2}" stroke="var(--yel)" stroke-width="8" opacity=".7"/>`;
+ for(const el of doc.els)if(el.type==='text'){const s=sel?.id===el.id;h+=`<g data-el="${el.id}"><rect x="${el.x-6}" y="${el.y-26}" width="${Math.max(40,(el.label||'').length*13)+12}" height="36" fill="${s?'rgba(255,207,63,.18)':'transparent'}" rx="4"/><text x="${el.x}" y="${el.y}" font-size="26" font-weight="600" fill="rgba(255,255,255,.75)">${esc(el.label)}</text></g>`}
+ for(const el of doc.els)if(S.on.has(el.id))h+=`<circle class="glow" cx="${el.x}" cy="${el.y}" r="110" fill="url(#${el.type==='led'?'glowc':'glow'})" pointer-events="none"/>`;
+ const NT=nets(),byC=store.colors==='circuit',RP=store.wires==='straight'||drag?.k==='move'?null:route(NT);
+ const hlNet=sel?.k==='net'?sel.id:null;
+ const WL=[];
+ for(const w of doc.wires){const a=T.get(w.a),b=T.get(w.b);if(!a||!b)continue;WL.push({w,a,b,pts:(RP&&RP.get(w.id))||[[a.x,a.y],...(a.ex!=null?[[a.ex,a.y]]:[]),...(b.ex!=null?[[b.ex,b.y]]:[]),[b.x,b.y]]})}
+ // crossings: a horizontal run hops over any vertical run of another wire
+ const HR=6,V=[];WL.forEach((o,i)=>o.pts.forEach((p,k)=>{const q=o.pts[k+1];if(q&&p[0]===q[0]&&p[1]!==q[1])V.push({i,x:p[0],y0:Math.min(p[1],q[1]),y1:Math.max(p[1],q[1])})}));
+ const pathOf=(o,i)=>{let d=`M${o.pts[0][0]} ${o.pts[0][1]}`;for(let k=1;k<o.pts.length;k++){const[x0,y0]=o.pts[k-1],[x1,y1]=o.pts[k];
+   if(y0===y1&&x0!==x1){const dir=Math.sign(x1-x0),lo=Math.min(x0,x1)+HR+1,hi=Math.max(x0,x1)-HR-1;
+    const xs=[...new Set(V.filter(v=>v.i!==i&&v.x>lo&&v.x<hi&&y0>v.y0+2&&y0<v.y1-2).map(v=>v.x))].sort((a,b)=>(a-b)*dir);
+    let last=x0-dir*99;for(const x of xs){if(Math.abs(x-last)<HR*2+2)continue;d+=`L${x-dir*HR} ${y0}A${HR} ${HR} 0 0 ${dir>0?1:0} ${x+dir*HR} ${y0}`;last=x}}
+   d+=`L${x1} ${y1}`}return d};
+ WL.forEach((o,i)=>{const{w,a,b}=o,r=S.f(w.a),n=NT.N.get(NT.f(w.a)),on=hl.has(r)||(hlNet&&NT.f(w.a)===hlNet),s=sel?.k==='wire'&&sel.id===w.id,pd=pathOf(o,i);
+  const live=S.ac.has(r)||S.dc.has(r),c=byC?n.color:col(r),op=byC&&!live?.7:1;
+  h+=`<g data-wire="${w.id}"><path d="${pd}" fill="none" stroke="transparent" stroke-width="14"/>${on||s?`<path d="${pd}" fill="none" stroke="#fff" stroke-opacity=".35" stroke-width="${s?11:8}" stroke-linejoin="round" stroke-linecap="round"/>`:''}<path d="${pd}" fill="none" stroke="${c}" stroke-opacity="${op}" stroke-width="${byC?4:3.2}"${byC&&n.dash?' stroke-dasharray="14 6"':''} stroke-linejoin="round" stroke-linecap="round"/></g>`});
+ for(const el of doc.els){
+  if(el.type==='text')continue;
+  const s=sel?.k==='el'&&sel.id===el.id,on=S.on.has(el.id),ring=s?`stroke="var(--yel)" stroke-width="3"`:`stroke="#fff" stroke-width="2"`;
+  let g='';const lab=(dy)=>`<text x="${el.x}" y="${el.y+dy}" text-anchor="middle" font-size="15" fill="#fff" paint-order="stroke" stroke="#0f3b6b" stroke-width="4">${esc(el.label)}</text>`;
+  if(el.type==='lamp')g=`<circle cx="${el.x}" cy="${el.y}" r="19" fill="${on?'var(--yel)':'#0b2d55'}" ${ring}/><path d="M${el.x-13} ${el.y-13}l26 26m0-26l-26 26" stroke="${on?'#6b4a00':'#fff'}" stroke-width="2"/>${lab(el.side==='B'?-30:42)}`;
+  if(el.type==='led')g=`<rect x="${el.x-18}" y="${el.y-18}" width="36" height="36" rx="8" fill="${on?'#d9f6ff':'#0b2d55'}" ${ring}/><path d="M${el.x-8} ${el.y-9}v18l14-9z M${el.x+7} ${el.y-9}v18" fill="${on?'#0b4a66':'#fff'}" stroke="${on?'#0b4a66':'#fff'}" stroke-width="2"/>${lab(el.side==='B'?-30:42)}`;
+  if(el.type==='driver'){const p=S.ac.has(S.f(el.id+'.IN'));const f=el.side==='L'?-1:1,ax=el.x-f*38;g=`<rect x="${el.x-38}" y="${el.y-17}" width="76" height="34" rx="4" fill="${p?'#0d5a78':'#0b2d55'}" ${ring}/><rect x="${f>0?ax:ax-9}" y="${el.y-17}" width="9" height="34" fill="var(--red)"/><text x="${el.x-f*20}" y="${el.y+5}" text-anchor="middle" font-size="12" font-weight="600" fill="#ffb3a8">AC</text><text x="${el.x+f*18}" y="${el.y+5}" text-anchor="middle" font-size="12" font-weight="600" fill="#bdf0ff">DC</text>${lab(38)}`}
+  if(el.type==='live')g=`<rect x="${el.x-52}" y="${el.y-18}" width="104" height="36" rx="4" fill="var(--red)" ${ring}/><text x="${el.x-4}" y="${el.y+5}" text-anchor="middle" font-size="14" font-weight="600" fill="#fff">LIVE (fase)</text>${lab(40)}`;
+  if(el.type==='junction')g=`<circle cx="${el.x}" cy="${el.y}" r="15" fill="#0b2d55" ${ring} stroke-dasharray="4 3"/>${lab(34)}`;
+  if(el.type==='box'){const d=boxDim(el);g=`<rect x="${el.x-Math.max(d.w,140)/2}" y="${el.y+d.cy-d.h/2-28}" width="${Math.max(d.w,140)}" height="26" fill="transparent"/><rect x="${el.x-d.w/2}" y="${el.y+d.cy-d.h/2}" width="${d.w}" height="${d.h}" rx="4" fill="rgba(6,24,48,.85)" ${ring}/><text x="${el.x}" y="${el.y+d.cy-d.h/2-9}" text-anchor="middle" font-size="15" fill="#fff" paint-order="stroke" stroke="#0f3b6b" stroke-width="4">${esc(el.label)} · ${el.size}</text>`;
+   el.slots.forEach((m,i)=>{const o=slotO(el,i);
+    if(!m){g+=`<rect x="${o.x}" y="${o.y}" width="${MW}" height="${MH}" rx="3" fill="none" stroke="rgba(255,255,255,.25)" stroke-dasharray="3 3"/>`;return}
+    const P=Object.fromEntries(modPins(el,i,m).map(([n,x,y])=>[n,[x,y]])),tp=n=>P[n],sd=modSide(el,i);
+    g+=`<g data-mod="${el.id}.${i}" style="cursor:pointer"><rect x="${o.x}" y="${o.y}" width="${MW}" height="${MH}" rx="3" fill="${m.on?'#1d4f86':'#123760'}" stroke="#cfe0f5" stroke-width="1.2"/>`;
+    for(const[a,b]of contacts(m)){const[x1,y1]=tp(a),[x2,y2]=tp(b),xi=x1-sd*(6+Math.abs(y2-y1)*.8);g+=`<path d="M${x1} ${y1}C${xi} ${y1} ${xi} ${y2} ${x2} ${y2}" fill="none" stroke="${col(S.f(`${el.id}.${i}.${a}`))}" stroke-width="3" stroke-linecap="round"/>`}
+    if(m.type==='simple'&&!m.on){const[x1,y1]=tp('C');g+=`<line x1="${x1}" y1="${y1}" x2="${x1-sd*22}" y2="${y1+7}" stroke="rgba(220,232,248,.55)" stroke-width="3" stroke-linecap="round"/>`}
+    const tx=sd<0?o.x+MW-4:o.x+4,an=sd<0?'end':'start';
+    g+=`<text x="${tx}" y="${o.y+MH/2-2}" text-anchor="${an}" font-size="8.5" font-weight="600" fill="#cfe0f5">${MODS[m.type].short}</text><text x="${tx}" y="${o.y+MH/2+9}" text-anchor="${an}" font-size="8.5" fill="${m.on?'var(--yel)':'#cfe0f5'}">${m.on?'ON':'OFF'}</text></g>`});}
+  if(warnIds.has(el.id))g+=`<circle cx="${el.x}" cy="${el.y}" r="34" fill="none" stroke="var(--red)" stroke-width="3" stroke-dasharray="6 4"/>`;
+  h+=`<g data-el="${el.id}" style="cursor:${tool==='select'?'move':'default'}">${g}</g>`;
+ }
+ const feeds=new Set(doc.feeds);
+ for(const t of T.values()){const r=S.f(t.id),c=S.ac.has(r)?'var(--red)':S.dc.has(r)?'var(--cyan)':'#e9f1fb',p=pend===t.id;
+  h+=`<g data-term="${t.id}" style="cursor:crosshair"><title>${esc(tName(t))}</title><circle cx="${t.x}" cy="${t.y}" r="${t.ex!=null?5.5:9}" fill="transparent"/>${feeds.has(t.id)?`<circle cx="${t.x}" cy="${t.y}" r="8.5" fill="none" stroke="var(--red)" stroke-width="2.5"/>`:''}<circle cx="${t.x}" cy="${t.y}" r="${p?6:t.ex!=null?4:4.8}" fill="${c}" stroke="${p?'var(--yel)':'#0f3b6b'}" stroke-width="${p?3:1.5}"/></g>`}
+ if(drag?.post)h+=drag.post;
+ world.innerHTML=h;hint();
+ $('#bUndo').disabled=!undo.length;$('#bRedo').disabled=!redo.length;
+ return S;
+}
+
+/* ---------- inspector ---------- */
+function connList(el){
+ const T=allTerms(),ids=new Set(terms(el).map(t=>t.id)),rows=[];
+ for(const w of doc.wires){const mine=ids.has(w.a)?w.a:ids.has(w.b)?w.b:null;if(!mine)continue;const other=mine===w.a?w.b:w.a;rows.push(`<li><span class="n">${esc(T.get(mine)?.name)} → ${esc(tName(T.get(other)))}</span><button class="chip" data-unwire="${w.id}" aria-label="Remove wire">Remove</button></li>`)}
+ return`<h3>Wires</h3>${rows.length?`<ul class="lst">${rows.join('')}</ul>`:'<p class="small">No wires yet. Drag from one of its terminal dots to another dot.</p>'}`;
+}
+function renderInsp(){
+ const S=sim();let h='';
+ const el=sel?.k==='el'?get(sel.id):null;
+ if(el){
+  h+=`<h2>${esc(TYPES[el.type])}</h2><label>Name<input type="text" id="fLabel" value="${esc(el.label)}"></label>`;
+  if(el.type==='box'){
+   h+=`<label>Box size<select id="fSize"><option value="4x2"${el.size==='4x2'?' selected':''}>4×2 (up to 3 modules)</option><option value="4x4"${el.size==='4x4'?' selected':''}>4×4 (up to 6 modules)</option></select></label>${el.size==='4x2'?`<label>Terminals face<select id="fFace">${[['auto','Automatic (towards its wires)'],['L','Left side'],['R','Right side']].map(([v,t])=>`<option value="${v}"${(el.face||'auto')===v?' selected':''}>${t}</option>`).join('')}</select></label>`:''}<h3>Modules</h3>`;
+   el.slots.forEach((m,i)=>{h+=`<div class="slot"><div class="row"><b>Slot ${i+1}</b><select data-slot="${i}" aria-label="Module in slot ${i+1}" style="flex:1"><option value="">Empty</option>${Object.entries(MODS).map(([k,v])=>`<option value="${k}"${m?.type===k?' selected':''}>${v.name}</option>`).join('')}</select><button class="chip" data-mv="${i}" data-to="${i-1}" ${i?'':'disabled'} aria-label="Move up">↑</button><button class="chip" data-mv="${i}" data-to="${i+1}" ${i<el.slots.length-1?'':'disabled'} aria-label="Move down">↓</button>${m?`<button data-flip="${el.id}.${i}" aria-pressed="${m.on}">${m.on?'ON':'OFF'}</button>`:''}</div>`;
+    if(m)h+=`<div class="row"><span class="small">Live feed on:</span>${MODS[m.type].terms.map(n=>{const id=`${el.id}.${i}.${n}`;return`<button class="chip" data-feed="${id}" aria-pressed="${doc.feeds.includes(id)}" title="Feed this terminal from the live wire directly">${n}</button>`}).join('')}</div>`;
+    h+='</div>'});
+   h+=`<p class="small">1-way: C connects to L1 when ON. 3-way: C goes to A (OFF) or B (ON). 4-way: A1–A2 and B1–B2 straight (OFF), crossed when ON.</p>`;
+  }else if(el.type!=='text'&&el.type!=='junction'){
+   const ts=terms(el);
+   h+=`<div class="row" style="margin-bottom:6px"><span class="small">Live feed on:</span>${ts.map(t=>`<button class="chip" data-feed="${t.id}" aria-pressed="${doc.feeds.includes(t.id)}">${esc(t.name)}</button>`).join('')}</div>`;
+  }
+  if(el.type==='lamp'||el.type==='led')h+=`<label>Connection side<select id="fSide">${[['R','Right'],['L','Left'],['T','Top'],['B','Bottom']].map(([v,t])=>`<option value="${v}"${(el.side||'R')===v?' selected':''}>${t}</option>`).join('')}</select></label>`;
+  if(el.type==='driver')h+=`<label>Direction<select id="fSide"><option value="R"${el.side!=='L'?' selected':''}>AC in on the left, DC out on the right</option><option value="L"${el.side==='L'?' selected':''}>AC in on the right, DC out on the left</option></select></label>`;
+  if(el.type==='live')h+=`<label>Connection side<select id="fSide"><option value="R"${el.side!=='L'?' selected':''}>Right</option><option value="L"${el.side==='L'?' selected':''}>Left</option></select></label>`;
+  if(el.type==='lamp'||el.type==='led')h+=`<label>Kind<select id="fKind"><option value="lamp"${el.type==='lamp'?' selected':''}>Mains lamp</option><option value="led"${el.type==='led'?' selected':''}>LED, needs a driver</option></select></label><p><span class="dot ${S.on.has(el.id)?(el.type==='led'?'led':'on'):''}" style="display:inline-block;vertical-align:-1px"></span> ${S.on.has(el.id)?'On':'Off'} right now</p>`;
+  if(el.type==='driver')h+=`<label>Notes (power, voltage)<input type="text" id="fNote" value="${esc(el.note||'')}"></label>`;
+  if(el.type!=='text')h+=connList(el);
+  h+=`<div class="row" style="margin-top:14px"><button id="bClone">Duplicate</button><button class="danger" id="bDelSel">Delete</button></div>`;
+ }else if(sel?.k==='wire'){
+  const w=doc.wires.find(w=>w.id===sel.id),T=S.T;
+  h+=`<h2>Wire</h2><p>${esc(tName(T.get(w?.a)))}</p><p>to ${esc(tName(T.get(w?.b)))}</p>${(()=>{const NT=nets(),n=NT.N.get(NT.f(w?.a));return n?`<p><span class="dot" style="display:inline-block;vertical-align:-1px;background:${n.color}"></span> ${esc(n.name)}${n.who?' · '+esc(n.who):''}</p>`:''})()}<p class="small">${S.ac.has(S.f(w?.a))?'Carrying live right now.':S.dc.has(S.f(w?.a))?'Carrying DC from a driver right now.':'Not live right now.'}</p><button class="danger" id="bDelSel">Delete wire</button>`;
+ }else if(sel?.k==='wall'){h+=`<h2>Wall</h2><button class="danger" id="bDelSel">Delete wall</button>`}
+ else if(sel?.k==='net'){const NT=nets(),n=NT.N.get(sel.id),T=S.T;
+  if(n)h+=`<h2><span class="dot" style="display:inline-block;width:16px;height:16px;background:${n.color}"></span> ${esc(n.name)}</h2><p>${esc(n.who)}</p><p class="small">${n.wires} wire${n.wires===1?'':'s'} joining these terminals:</p><ul class="lst">${n.terms.map(id=>`<li><span class="n">${esc(tName(T.get(id)))}</span></li>`).join('')}</ul><button style="margin-top:12px" id="bBack">Back to overview</button>`}
+ else{
+  const lights=doc.els.filter(e=>e.type==='lamp'||e.type==='led'),mods=[];
+  for(const b of doc.els)if(b.type==='box')b.slots.forEach((m,i)=>m&&mods.push({b,m,i}));
+  h+=`<div class="stat">${S.on.size} of ${lights.length} lights on</div><p class="small">Neutral is assumed connected to every light and driver, so only the live path is simulated.</p>`;
+  for(const w of S.warn)h+=`<p class="warn">${esc(w.msg)}</p>`;
+  h+=`<h3>Switches</h3>${mods.length?`<ul class="lst">${mods.map(({b,m,i})=>`<li><span class="n">${esc(b.label)} · ${i+1} <span class="small">${MODS[m.type].name}</span></span><button data-flip="${b.id}.${i}" aria-pressed="${m.on}">${m.on?'ON':'OFF'}</button></li>`).join('')}</ul>`:'<p class="small">No switches yet. Place a 4×2 or 4×4 box.</p>'}`;
+  h+=`<button id="bTT" style="margin-top:10px;width:100%">Show all switch combinations</button>`;
+  h+=`<h3>Lights</h3>${lights.length?`<ul class="lst">${lights.map(l=>`<li><span class="dot ${S.on.has(l.id)?(l.type==='led'?'led':'on'):''}"></span><span class="n">${esc(l.label)}</span><span class="small">${l.type==='led'?'LED':'lamp'}</span></li>`).join('')}</ul>`:'<p class="small">No lights yet.</p>'}`;
+  {const NT=nets(),L=[...NT.N.values()].sort((a,b)=>['fase','ret','trav','dc','other'].indexOf(a.kind)-['fase','ret','trav','dc','other'].indexOf(b.kind));
+   h+=`<h3>Circuits</h3>${L.length?`<ul class="lst">${L.map(n=>`<li><span class="dot" style="background:${n.color}"></span><span class="n">${esc(n.name)}<br><span class="small">${esc(n.who)}</span></span><button class="chip" data-net="${esc(n.id)}">Show</button></li>`).join('')}</ul>`:'<p class="small">No wires yet.</p>'}`}
+  h+=`<h3>Legend</h3><div class="lg"><i style="background:var(--red)"></i>Live (fase) right now<i style="background:var(--cyan)"></i>DC from a powered driver<i style="background:rgba(120,140,170,.7)"></i>Dead wire<i style="background:none;border:2px solid var(--red);height:10px;width:10px;border-radius:50%"></i>Terminal fed straight from live</div>`;
+  h+=`<h3>Floor plan image</h3><p class="small">Trace over a photo or scan of your plan.</p><div class="row"><button id="bBg">${doc.bg?'Replace image':'Add image'}</button>${doc.bg?'<button class="danger" id="bBgX">Remove</button>':''}</div>`;
+  if(doc.bg)h+=`<label style="margin-top:8px">Scale<input type="range" id="bgS" min="0.1" max="4" step="0.05" value="${doc.bg.s}"></label><label>Opacity<input type="range" id="bgO" min="0.1" max="1" step="0.05" value="${doc.bg.o}"></label>`;
+  if(store.list[store.cur].name.includes('example'))h+=`<p class="small" style="margin-top:16px">This scenario is sample wiring to show how it works. Duplicate it or start a blank one for your own house.</p>`;
+ }
+ insp.innerHTML=h;
+}
+const renderAll=()=>{renderCanvas();renderInsp()};
+
+/* inspector events */
+let typing=false;
+insp.addEventListener('focusin',e=>{if(e.target.matches('input[type=text]')&&!typing){commit();typing=true}});
+insp.addEventListener('focusout',()=>{typing=false});
+insp.addEventListener('input',e=>{
+ const t=e.target,el=sel?.k==='el'?get(sel.id):null;
+ if(t.id==='fLabel'&&el){el.label=t.value;save();renderCanvas()}
+ if(t.id==='fNote'&&el){el.note=t.value;save()}
+ if(t.id==='bgS'){doc.bg.s=+t.value;save();renderCanvas()}
+ if(t.id==='bgO'){doc.bg.o=+t.value;save();renderCanvas()}
+});
+insp.addEventListener('change',e=>{
+ const t=e.target,el=sel?.k==='el'?get(sel.id):null;if(!el)return;
+ if(t.id==='fSide'){commit();el.side=t.value;save();renderAll()}
+ if(t.id==='fFace'){commit();el.face=t.value;save();renderAll()}
+ if(t.id==='fSize'){commit();el.size=t.value;if(t.value==='4x2'){for(let i=3;i<6;i++)purge(`${el.id}.${i}.`);el.slots=el.slots.slice(0,3)}else while(el.slots.length<6)el.slots.push(null);save();renderAll()}
+ if(t.dataset.slot!=null){commit();const i=+t.dataset.slot;purge(`${el.id}.${i}.`);el.slots[i]=t.value?{type:t.value,on:false}:null;save();renderAll()}
+ if(t.id==='fKind'){commit();el.type=t.value;save();renderAll()}
+});
+insp.addEventListener('click',e=>{
+ const b=e.target.closest('button');if(!b)return;
+ if(b.dataset.flip)flip(b.dataset.flip);
+ if(b.dataset.mv!=null){const el=get(sel.id);swapSlots(el,+b.dataset.mv,+b.dataset.to)}
+ if(b.dataset.feed){commit();const id=b.dataset.feed;doc.feeds=doc.feeds.includes(id)?doc.feeds.filter(f=>f!==id):[...doc.feeds,id];save();renderAll()}
+ if(b.dataset.unwire){commit();doc.wires=doc.wires.filter(w=>w.id!==b.dataset.unwire);save();renderAll()}
+ if(b.id==='bDelSel')delSel();
+ if(b.id==='bClone'){const el=get(sel.id);commit();const c=JSON.parse(JSON.stringify(el));c.id=uid();c.x+=60;c.y+=60;c.label+=' copy';doc.els.push(c);sel={k:'el',id:c.id};save();renderAll()}
+ if(b.id==='bBg')$('#bgFile').click();
+ if(b.id==='bTT')showTT();
+ if(b.dataset.net){sel={k:'net',id:b.dataset.net};renderAll()}
+ if(b.id==='bBack'){sel=null;renderAll()}
+ if(b.id==='bBgX'){commit();doc.bg=null;save();renderAll()}
+});
+$('#bgFile').addEventListener('change',e=>{const f=e.target.files[0];if(!f)return;const r=new FileReader();r.onload=()=>{const im=new Image();im.onload=()=>{commit();doc.bg={src:r.result,w:im.naturalWidth,h:im.naturalHeight,s:Math.min(1,1600/im.naturalWidth),o:.5};save();renderAll();fit()};im.src=r.result};r.readAsDataURL(f);e.target.value=''});
+
+/* ---------- pointer ---------- */
+const at=(e,a)=>e.target.closest?.(`[data-${a}]`)?.dataset[a];
+svg.addEventListener('pointerdown',e=>{
+ const p=toW(e),term=at(e,'term'),mod=at(e,'mod'),elId=at(e,'el'),wire=at(e,'wire'),wall=at(e,'wall');
+ const pan=()=>{drag={k:'pan',sx:e.clientX,sy:e.clientY,tx:view.tx,ty:view.ty};svg.setPointerCapture(e.pointerId)};
+ if(e.button===1||space){pan();return}
+ if(e.button!==0)return;
+ if(tool==='sim'){if(mod)flip(mod);else pan();return}
+ if(['box42','box44','lamp','led','driver','live','junction','text'].includes(tool)){place(tool,p);return}
+ if(tool==='wall'){const x=snap(p.x),y=snap(p.y);drag={k:'wall',x1:x,y1:y,x2:x,y2:y};svg.setPointerCapture(e.pointerId);return}
+ if(term){if(pend&&pend!==term){addWire(pend,term);pend=null;prev.setAttribute('visibility','hidden');renderAll();return}
+  pend=term;drag={k:'wire',from:term,sx:e.clientX,sy:e.clientY};svg.setPointerCapture(e.pointerId);showPrev(p);renderCanvas();return}
+ if(pend){pend=null;prev.setAttribute('visibility','hidden')}
+ if(mod){const now=Date.now();if(lastMod.k===mod&&now-lastMod.t<400){lastMod={};flip(mod);return}lastMod={k:mod,t:now};const[mid,mi]=mod.split('.');sel={k:'el',id:mid};drag={k:'mod',el:get(mid),from:+mi,over:+mi};svg.setPointerCapture(e.pointerId);renderAll();return}
+ if(elId){const el=get(elId);sel={k:'el',id:elId};drag={k:'move',el,ox:p.x-el.x,oy:p.y-el.y,snap:JSON.stringify(doc),moved:false};svg.setPointerCapture(e.pointerId);renderAll();return}
+ if(wire){sel={k:'wire',id:wire};renderAll();return}
+ if(wall){sel={k:'wall',id:wall};renderAll();return}
+ if(sel){sel=null;renderAll()}
+ pan();
+});
+function showPrev(p){const t=allTerms().get(pend);if(!t)return;prev.setAttribute('x1',t.x);prev.setAttribute('y1',t.y);prev.setAttribute('x2',p.x);prev.setAttribute('y2',p.y);prev.setAttribute('visibility','visible')}
+svg.addEventListener('pointermove',e=>{
+ const p=toW(e);
+ if(pend)showPrev(p);
+ if(!drag)return;
+ if(drag.k==='pan'){moved=true;view.tx=drag.tx+e.clientX-drag.sx;view.ty=drag.ty+e.clientY-drag.sy;renderCanvas()}
+ if(drag.k==='mod'){const el=drag.el;let ov=drag.over;el.slots.forEach((_,k)=>{const o=slotO(el,k);if(p.x>=o.x-PAD/2&&p.x<=o.x+MW+PAD/2&&p.y>=o.y-PAD/2&&p.y<=o.y+MH+PAD/2)ov=k});if(ov!==drag.over){drag.over=ov;renderCanvas()}}
+ if(drag.k==='move'){const x=snap(p.x-drag.ox),y=snap(p.y-drag.oy);if(x!==drag.el.x||y!==drag.el.y){drag.el.x=x;drag.el.y=y;drag.moved=true;renderCanvas()}}
+ if(drag.k==='wall'){let x=snap(p.x),y=snap(p.y);if(!e.shiftKey){if(Math.abs(x-drag.x1)>Math.abs(y-drag.y1))y=drag.y1;else x=drag.x1}drag.x2=x;drag.y2=y;renderCanvas()}
+});
+svg.addEventListener('pointerup',e=>{
+ if(!drag)return;const d=drag;drag=null;
+ if(d.k==='mod'){if(d.over!==d.from)swapSlots(d.el,d.from,d.over);else renderCanvas()}
+ if(d.k==='move'&&d.moved){undo.push(d.snap);redo=[];save();renderCanvas()}
+ if(d.k==='wall'){if(d.x1!==d.x2||d.y1!==d.y2){commit();doc.walls.push({id:uid(),x1:d.x1,y1:d.y1,x2:d.x2,y2:d.y2});save()}renderCanvas()}
+ if(d.k==='wire'){const hit=document.elementFromPoint(e.clientX,e.clientY)?.closest?.('[data-term]')?.dataset.term;
+  if(hit&&hit!==d.from){addWire(d.from,hit);pend=null;prev.setAttribute('visibility','hidden');renderAll()}
+  else if(!hit&&Math.hypot(e.clientX-d.sx,e.clientY-d.sy)>12){pend=null;prev.setAttribute('visibility','hidden');renderCanvas()}}
+});
+let lastMod={};
+svg.addEventListener('wheel',e=>{e.preventDefault();const r=svg.getBoundingClientRect();zoomAt(e.clientX-r.left,e.clientY-r.top,Math.exp(-e.deltaY*.0015))},{passive:false});
+$('#zIn').onclick=()=>zoomAt(svg.clientWidth/2,svg.clientHeight/2,1.25);
+$('#zOut').onclick=()=>zoomAt(svg.clientWidth/2,svg.clientHeight/2,.8);
+$('#zFit').onclick=fit;
+
+/* ---------- keys ---------- */
+const KEYS={v:'select',s:'sim',w:'wall',t:'text',2:'box42',4:'box44',l:'lamp',e:'led',d:'driver',p:'live',j:'junction'};
+addEventListener('keydown',e=>{
+ if(e.target.matches('input,select,textarea'))return;
+ if(e.key===' '){space=true;e.preventDefault();return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='z'){e.preventDefault();e.shiftKey?doRedo():doUndo();return}
+ if((e.ctrlKey||e.metaKey)&&e.key.toLowerCase()==='y'){e.preventDefault();doRedo();return}
+ if(e.ctrlKey||e.metaKey||e.altKey)return;
+ if(e.key==='Escape'){pend=null;prev.setAttribute('visibility','hidden');if(tool!=='select')setTool('select');else{sel=null;renderAll()}return}
+ if(e.key==='Delete'||e.key==='Backspace'){delSel();return}
+ const t=KEYS[e.key.toLowerCase()];if(t)setTool(t);
+});
+addEventListener('keyup',e=>{if(e.key===' ')space=false});
+function doUndo(){if(!undo.length)return;redo.push(JSON.stringify(doc));setDoc(JSON.parse(undo.pop()));sel=null;renderAll()}
+function doRedo(){if(!redo.length)return;undo.push(JSON.stringify(doc));setDoc(JSON.parse(redo.pop()));sel=null;renderAll()}
+$('#bUndo').onclick=doUndo;$('#bRedo').onclick=doRedo;
+
+/* ---------- scenarios ---------- */
+function renderScn(){$('#scn').innerHTML=store.list.map((s,i)=>`<option value="${i}"${i===store.cur?' selected':''}>${esc(s.name)}</option>`).join('');$('#scnName').value=store.list[store.cur].name;$('#bDel').disabled=store.list.length<2}
+function switchTo(i){store.cur=i;doc=store.list[i].doc;undo=[];redo=[];sel=null;pend=null;save();renderScn();renderAll();fit()}
+$('#scn').onchange=e=>switchTo(+e.target.value);
+$('#scnName').oninput=e=>{store.list[store.cur].name=e.target.value;save();renderScn.call();$('#scnName').focus()};
+$('#scnName').addEventListener('change',()=>renderInsp());
+$('#bDup').onclick=()=>{store.list.push({name:store.list[store.cur].name.replace(' (example)','')+' – alternative',doc:JSON.parse(JSON.stringify(doc))});switchTo(store.list.length-1)};
+$('#bNew').onclick=()=>{store.list.push({name:`Plan ${store.list.length+1}`,doc:blank()});switchTo(store.list.length-1)};
+let delArm=0;
+$('#bDel').onclick=()=>{if(store.list.length<2)return;if(Date.now()-delArm>3000){delArm=Date.now();$('#bDel').textContent='Click again to delete';setTimeout(()=>$('#bDel').textContent='Delete',3000);return}
+ store.list.splice(store.cur,1);$('#bDel').textContent='Delete';switchTo(Math.max(0,store.cur-1))};
+
+/* ---------- export / import ---------- */
+let mMode='';
+function openM(mode){mMode=mode;const ex=mode==='exp';$('#mT').textContent=ex?'Export all scenarios':'Import scenarios';$('#mP').textContent=ex?'Copy this text and keep it somewhere safe. Saving in this page only lasts in this browser.':'Paste exported text, or open a .json file. Imported scenarios are added to your list.';
+ $('#mTx').value=ex?JSON.stringify({app:'lightsim',v:1,list:store.list},null,1):'';$('#mGo').textContent=ex?'Copy':'Import';$('#mPick').hidden=ex;$('#mMsg').textContent='';$('#modal').classList.add('open')}
+$('#bExp').onclick=()=>openM('exp');$('#bImp').onclick=()=>openM('imp');
+$('#mX').onclick=()=>$('#modal').classList.remove('open');
+$('#mPick').onclick=()=>$('#mFile').click();
+$('#mFile').onchange=e=>{const f=e.target.files[0];if(f)f.text().then(t=>{$('#mTx').value=t});e.target.value=''};
+$('#mGo').onclick=async()=>{
+ if(mMode==='exp'){try{await navigator.clipboard.writeText($('#mTx').value);$('#mMsg').textContent='Copied.'}catch(e){$('#mTx').select();$('#mMsg').textContent='Select all and copy by hand.'}return}
+ try{const d=JSON.parse($('#mTx').value);const list=(d.list||[{name:'Imported',doc:d}]).filter(s=>s.doc&&Array.isArray(s.doc.els));if(!list.length)throw 0;
+  for(const s of list){s.doc.wires=s.doc.wires||[];s.doc.walls=s.doc.walls||[];s.doc.feeds=s.doc.feeds||[];store.list.push({name:String(s.name||'Imported'),doc:s.doc})}
+  $('#modal').classList.remove('open');switchTo(store.list.length-1)}catch(e){$('#mMsg').textContent='That text is not an export from this page.'}
+};
+
+/* ---------- truth table ---------- */
+function showTT(){
+ const mods=[];for(const b of doc.els)if(b.type==='box')b.slots.forEach((m,i)=>m&&mods.push({b,m,i}));
+ const lights=doc.els.filter(e=>e.type==='lamp'||e.type==='led'),saved=mods.map(x=>x.m.on);
+ // static groups: join every wire, every possible switch contact and driver in/out
+ const P=new Map(),f=x=>{if(!P.has(x))P.set(x,x);while(P.get(x)!==x)x=P.get(x);return x},u=(a,b)=>{a=f(a);b=f(b);if(a!==b)P.set(a,b)};
+ for(const w of doc.wires)u(w.a,w.b);
+ for(const x of mods){const t=MODS[x.m.type].terms;for(const n of t)u(`${x.b.id}.${x.i}.${t[0]}`,`${x.b.id}.${x.i}.${n}`)}
+ for(const d of doc.els)if(d.type==='driver')u(d.id+'.IN',d.id+'.OUT');
+ const G=new Map();
+ for(const l of lights){const r=f(l.id+'.L');if(!G.has(r))G.set(r,{lights:[],mods:[]});G.get(r).lights.push(l)}
+ mods.forEach((x,j)=>{const r=f(`${x.b.id}.${x.i}.${MODS[x.m.type].terms[0]}`);if(G.has(r))G.get(r).mods.push(j)});
+ const nm=j=>`${esc(mods[j].b.label)} · ${mods[j].i+1}<br><span class="small">${MODS[mods[j].m.type].short.toLowerCase()}</span>`;
+ let out='',sum='';
+ if(!lights.length)out='<p>Add at least one light first.</p>';
+ for(const g of G.values()){
+  const n=g.mods.length,L=g.lights;
+  if(n>12){out+=`<p class="warn">${esc(L.map(l=>l.label).join(', '))}: ${n} switches in one circuit, too many to list.</p>`;continue}
+  const rows=[];
+  for(let c=0;c<1<<n;c++){g.mods.forEach((j,k)=>mods[j].m.on=!!(c>>k&1));const S=sim();rows.push({c,on:L.map(l=>S.on.has(l.id))})}
+  mods.forEach((x,j)=>x.m.on=saved[j]);
+  const ctl=L.map(()=>new Set()),rel=new Set();
+  for(const r of rows)for(let k=0;k<n;k++){const o=rows[r.c^(1<<k)];r.on.forEach((v,li)=>{if(v!==o.on[li]){ctl[li].add(k);rel.add(k)}})}
+  L.forEach((l,li)=>{const all=rows.every(r=>r.on[li]),none=rows.every(r=>!r.on[li]);sum+=`<li><span class="dot ${l.type==='led'?'led':'on'}"></span><span class="n">${esc(l.label)}</span><span class="small">${none?'never turns on with this wiring':all?'always on, no switch controls it':[...ctl[li]].map(k=>esc(mods[g.mods[k]].b.label)+' · '+(mods[g.mods[k]].i+1)).join(', ')}</span></li>`});
+  const R=[...rel].sort((a,b)=>a-b);if(!R.length)continue;
+  const curC=g.mods.reduce((a,j,k)=>a|(saved[j]?1<<k:0),0),seen=new Map();
+  for(const r of rows){const key=R.map(k=>r.c>>k&1).join();if(!seen.has(key)||r.c===curC)seen.set(key,r)}
+  out+=`<table style="margin:0 0 14px"><thead><tr>${R.map(k=>`<th>${nm(g.mods[k])}</th>`).join('')}${L.map(l=>`<th class="lt">${esc(l.label)}</th>`).join('')}</tr></thead><tbody>${[...seen.values()].map(r=>`<tr class="${r.c===curC?'cur':''}">${R.map(k=>`<td class="sw ${r.c>>k&1?'y':''}">${r.c>>k&1?'ON':'OFF'}</td>`).join('')}${r.on.map((v,li)=>`<td class="${v?(L[li].type==='led'?'dc':'on'):''}">${v?'lit':'–'}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
+ }
+ const idle=mods.map((x,j)=>j).filter(j=>![...G.values()].some(g=>g.mods.includes(j)));
+ $('#ttB').innerHTML=`<h3 style="margin:0 0 6px">What controls each light</h3><ul class="lst" style="margin-bottom:14px">${sum}</ul>${idle.length?`<p class="small">Switches not connected to any light: ${idle.map(j=>esc(mods[j].b.label)+' · '+(mods[j].i+1)).join(', ')}.</p>`:''}<p class="small">One table per circuit. The outlined row is the current position.</p>${out}`;
+ $('#tt').classList.add('open');
+}
+$('#ttX').onclick=()=>$('#tt').classList.remove('open');
+const ro=new ResizeObserver(()=>moved?renderCanvas():fit());ro.observe(svg);
+renderScn();setTool('select');renderInsp();requestAnimationFrame(fit);
+}
+</script>
+</body>
+</html>

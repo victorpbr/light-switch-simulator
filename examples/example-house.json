@@ -1,0 +1,367 @@
+{
+ "app": "lightsim",
+ "v": 1,
+ "list": [
+  {
+   "name": "Example house",
+   "doc": {
+    "els": [
+     {
+      "id": "P1",
+      "type": "live",
+      "x": -200,
+      "y": 640,
+      "label": "Breaker 3 · lighting"
+     },
+     {
+      "id": "J1",
+      "type": "junction",
+      "x": -40,
+      "y": 580,
+      "label": "Ceiling junction"
+     },
+     {
+      "id": "BA",
+      "type": "box",
+      "size": "4x2",
+      "x": 80,
+      "y": 640,
+      "label": "Hall, entry end",
+      "slots": [
+       {
+        "type": "parallel",
+        "on": false
+       },
+       null,
+       null
+      ]
+     },
+     {
+      "id": "BM",
+      "type": "box",
+      "size": "4x2",
+      "x": 780,
+      "y": 640,
+      "label": "Hall, middle",
+      "slots": [
+       {
+        "type": "inter",
+        "on": false
+       },
+       null,
+       null
+      ]
+     },
+     {
+      "id": "BB",
+      "type": "box",
+      "size": "4x2",
+      "x": 1520,
+      "y": 640,
+      "label": "Hall, far end",
+      "slots": [
+       {
+        "type": "parallel",
+        "on": true
+       },
+       null,
+       null
+      ]
+     },
+     {
+      "id": "H1",
+      "type": "lamp",
+      "x": 440,
+      "y": 640,
+      "label": "Hall lamp 1"
+     },
+     {
+      "id": "H2",
+      "type": "lamp",
+      "x": 1140,
+      "y": 640,
+      "label": "Hall lamp 2"
+     },
+     {
+      "id": "BL",
+      "type": "box",
+      "size": "4x4",
+      "x": 540,
+      "y": 480,
+      "label": "Living room door",
+      "slots": [
+       {
+        "type": "simple",
+        "on": true
+       },
+       {
+        "type": "simple",
+        "on": false
+       },
+       {
+        "type": "simple",
+        "on": false
+       },
+       null,
+       null,
+       null
+      ]
+     },
+     {
+      "id": "LV",
+      "type": "lamp",
+      "x": 300,
+      "y": 260,
+      "label": "Living ceiling"
+     },
+     {
+      "id": "DR",
+      "type": "driver",
+      "x": 640,
+      "y": 260,
+      "label": "Driver 24 V"
+     },
+     {
+      "id": "E1",
+      "type": "led",
+      "x": 520,
+      "y": 110,
+      "label": "LED spot 1"
+     },
+     {
+      "id": "E2",
+      "type": "led",
+      "x": 760,
+      "y": 110,
+      "label": "LED spot 2"
+     },
+     {
+      "id": "BK",
+      "type": "box",
+      "size": "4x2",
+      "x": 1000,
+      "y": 480,
+      "label": "Kitchen door",
+      "slots": [
+       {
+        "type": "simple",
+        "on": false
+       },
+       null,
+       null
+      ]
+     },
+     {
+      "id": "KL",
+      "type": "lamp",
+      "x": 1230,
+      "y": 280,
+      "label": "Kitchen ceiling"
+     },
+     {
+      "id": "T1",
+      "type": "text",
+      "x": 120,
+      "y": 60,
+      "label": "Living room"
+     },
+     {
+      "id": "T2",
+      "type": "text",
+      "x": 1300,
+      "y": 60,
+      "label": "Kitchen"
+     },
+     {
+      "id": "T3",
+      "type": "text",
+      "x": 200,
+      "y": 700,
+      "label": "Hallway"
+     },
+     {
+      "id": "T4",
+      "type": "text",
+      "x": 320,
+      "y": 900,
+      "label": "Bedroom 1"
+     },
+     {
+      "id": "T5",
+      "type": "text",
+      "x": 1120,
+      "y": 900,
+      "label": "Bedroom 2"
+     }
+    ],
+    "wires": [
+     {
+      "id": "7xip9s6",
+      "a": "P1.L",
+      "b": "J1.J"
+     },
+     {
+      "id": "as9a0ea",
+      "a": "J1.J",
+      "b": "BA.0.C"
+     },
+     {
+      "id": "vomw6os",
+      "a": "BA.0.A",
+      "b": "BM.0.A1"
+     },
+     {
+      "id": "wva6bcv",
+      "a": "BA.0.B",
+      "b": "BM.0.B1"
+     },
+     {
+      "id": "oh6zo0u",
+      "a": "BM.0.A2",
+      "b": "BB.0.A"
+     },
+     {
+      "id": "e73hfty",
+      "a": "BM.0.B2",
+      "b": "BB.0.B"
+     },
+     {
+      "id": "pv51ub0",
+      "a": "BB.0.C",
+      "b": "H2.L"
+     },
+     {
+      "id": "lyf3iig",
+      "a": "H2.L",
+      "b": "H1.L"
+     },
+     {
+      "id": "8kdsxqv",
+      "a": "J1.J",
+      "b": "BL.0.C"
+     },
+     {
+      "id": "b1wqqfa",
+      "a": "BL.0.C",
+      "b": "BL.1.C"
+     },
+     {
+      "id": "qh5vbop",
+      "a": "BL.0.L1",
+      "b": "LV.L"
+     },
+     {
+      "id": "y9307fy",
+      "a": "BL.1.L1",
+      "b": "DR.IN"
+     },
+     {
+      "id": "x66851g",
+      "a": "DR.OUT",
+      "b": "E1.L"
+     },
+     {
+      "id": "2ibl8lu",
+      "a": "DR.OUT",
+      "b": "E2.L"
+     },
+     {
+      "id": "0eiefe6",
+      "a": "BK.0.L1",
+      "b": "KL.L"
+     }
+    ],
+    "walls": [
+     {
+      "id": "al9qo5v",
+      "x1": 0,
+      "y1": 0,
+      "x2": 1600,
+      "y2": 0
+     },
+     {
+      "id": "9rgga1z",
+      "x1": 1600,
+      "y1": 0,
+      "x2": 1600,
+      "y2": 1080
+     },
+     {
+      "id": "r4wurgt",
+      "x1": 1600,
+      "y1": 1080,
+      "x2": 0,
+      "y2": 1080
+     },
+     {
+      "id": "pdea8aq",
+      "x1": 0,
+      "y1": 1080,
+      "x2": 0,
+      "y2": 0
+     },
+     {
+      "id": "h85bdhu",
+      "x1": 860,
+      "y1": 0,
+      "x2": 860,
+      "y2": 560
+     },
+     {
+      "id": "8jbwz0v",
+      "x1": 0,
+      "y1": 560,
+      "x2": 380,
+      "y2": 560
+     },
+     {
+      "id": "bi9ooeq",
+      "x1": 480,
+      "y1": 560,
+      "x2": 1200,
+      "y2": 560
+     },
+     {
+      "id": "s3gljyw",
+      "x1": 1300,
+      "y1": 560,
+      "x2": 1600,
+      "y2": 560
+     },
+     {
+      "id": "91tqhy3",
+      "x1": 0,
+      "y1": 720,
+      "x2": 300,
+      "y2": 720
+     },
+     {
+      "id": "lpwdmm4",
+      "x1": 400,
+      "y1": 720,
+      "x2": 1100,
+      "y2": 720
+     },
+     {
+      "id": "i197ikd",
+      "x1": 1200,
+      "y1": 720,
+      "x2": 1600,
+      "y2": 720
+     },
+     {
+      "id": "dntfq1y",
+      "x1": 800,
+      "y1": 720,
+      "x2": 800,
+      "y2": 1080
+     }
+    ],
+    "feeds": [
+     "BK.0.C"
+    ],
+    "bg": null
+   }
+  }
+ ]
+}
